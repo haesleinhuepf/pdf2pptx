@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf2pptx"
+version = "0.1.0"
+description = "Convert PDF slides to editable PPTX using PDF information and a vision-language model that produces SVG"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "BSD-3-Clause"}
+dependencies = ["pymupdf", "python-pptx", "anthropic", "render-pptx"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+pdf2pptx = "pdf2pptx.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
