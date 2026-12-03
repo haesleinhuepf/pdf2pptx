@@ -3,7 +3,7 @@ import base64
 
 
 def open_pdf(path):
-    import fitz
+    import pymupdf as fitz
     return fitz.open(path)
 
 

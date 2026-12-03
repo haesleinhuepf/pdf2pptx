@@ -1,4 +1,4 @@
-import fitz
+import pymupdf as fitz
 from pptx import Presentation
 
 from pdf2pptx import convert, add_svg_to_slide
