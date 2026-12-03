@@ -32,3 +32,18 @@ def test_svg_shapes():
 
 def test_extract_svg():
     assert extract_svg("x ```<svg a></svg>``` y") == "<svg a></svg>"
+
+
+def test_ask_vlm_claude():
+    from types import SimpleNamespace
+    from pdf2pptx._vlm import ask_vlm
+
+    calls = []
+
+    def create(**kw):
+        calls.append(kw)
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text="ok <svg a></svg>")])
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    assert ask_vlm(b"png", 10, 10, [], client=client) == "<svg a></svg>"
+    assert calls[0]["messages"][0]["content"][0]["type"] == "image"

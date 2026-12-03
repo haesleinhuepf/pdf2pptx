@@ -4,7 +4,7 @@ from pptx.util import Emu
 
 from ._pdf import open_pdf, render_page_png, extract_text_spans, png_data_uri
 from ._svg import add_svg_to_slide
-from ._vlm import ask_vlm
+from ._vlm import ask_vlm, DEFAULT_MODEL
 
 
 def _esc(t):
@@ -26,7 +26,7 @@ def fallback_svg(width, height, spans, png=None):
     return "".join(parts)
 
 
-def pdf_to_svgs(pdf_path, use_vlm=True, model="gpt-4o", dpi=150, client=None, base_url=None, api_key=None):
+def pdf_to_svgs(pdf_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None):
     """Yield (svg, png_bytes, width_pt, height_pt) per page."""
     doc = open_pdf(pdf_path)
     for page in doc:
@@ -40,7 +40,7 @@ def pdf_to_svgs(pdf_path, use_vlm=True, model="gpt-4o", dpi=150, client=None, ba
         yield svg, png, w, h
 
 
-def convert(pdf_path, pptx_path, use_vlm=True, model="gpt-4o", dpi=150, client=None, base_url=None, api_key=None):
+def convert(pdf_path, pptx_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None):
     """Convert a PDF to a PPTX file. Returns pptx_path."""
     prs = Presentation()
     blank = prs.slide_layouts[6]
