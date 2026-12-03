@@ -1,10 +1,12 @@
 """PDF -> SVG (via VLM or PDF information only) -> PPTX."""
+import io
+
 from pptx import Presentation
 from pptx.util import Emu
 
 from ._pdf import open_pdf, render_page_png, extract_text_spans, png_data_uri
 from ._svg import add_svg_to_slide
-from ._vlm import ask_vlm, DEFAULT_MODEL
+from ._vlm import ask_vlm, refine_svg, DEFAULT_MODEL
 
 
 def _esc(t):
@@ -26,8 +28,26 @@ def fallback_svg(width, height, spans, png=None):
     return "".join(parts)
 
 
-def pdf_to_svgs(pdf_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None):
-    """Yield (svg, png_bytes, width_pt, height_pt) per page."""
+def render_svg_png(svg, png, w, h):
+    """Build a single-slide PPTX from ``svg``, render it with render-pptx and return PNG bytes."""
+    from render_pptx import render_slide
+
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Emu(int(w * 12700)), Emu(int(h * 12700))
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_svg_to_slide(slide, svg, prs.slide_width, prs.slide_height, {"PLACEHOLDER_IMAGE": png})
+    buf = io.BytesIO()
+    render_slide(prs, 0).convert("RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def pdf_to_svgs(pdf_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None,
+                refine_steps=1):
+    """Yield (svg, png_bytes, width_pt, height_pt) per page.
+
+    With a VLM, the SVG is rendered via a PPTX and refined ``refine_steps`` times by comparing
+    the rendering with the original page image.
+    """
     doc = open_pdf(pdf_path)
     for page in doc:
         w, h = page.rect.width, page.rect.height
@@ -35,16 +55,22 @@ def pdf_to_svgs(pdf_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=Non
         spans = extract_text_spans(page)
         if use_vlm:
             svg = ask_vlm(png, w, h, spans, model=model, client=client, base_url=base_url, api_key=api_key)
+            for _ in range(refine_steps):
+                rendered = render_svg_png(svg, png, w, h)
+                svg = refine_svg(png, rendered, svg, w, h, model=model, client=client, base_url=base_url,
+                                 api_key=api_key)
         else:
             svg = fallback_svg(round(w, 2), round(h, 2), spans, png)
         yield svg, png, w, h
 
 
-def convert(pdf_path, pptx_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None):
+def convert(pdf_path, pptx_path, use_vlm=True, model=DEFAULT_MODEL, dpi=150, client=None, base_url=None, api_key=None,
+            refine_steps=1):
     """Convert a PDF to a PPTX file. Returns pptx_path."""
     prs = Presentation()
     blank = prs.slide_layouts[6]
-    for i, (svg, png, w, h) in enumerate(pdf_to_svgs(pdf_path, use_vlm, model, dpi, client, base_url, api_key)):
+    for i, (svg, png, w, h) in enumerate(
+            pdf_to_svgs(pdf_path, use_vlm, model, dpi, client, base_url, api_key, refine_steps)):
         if i == 0:
             prs.slide_width = Emu(int(w * 12700))
             prs.slide_height = Emu(int(h * 12700))

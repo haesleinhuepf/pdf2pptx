@@ -9,7 +9,7 @@ description = "Convert PDF slides to editable PPTX using PDF information and a v
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "BSD-3-Clause"}
-dependencies = ["pymupdf", "python-pptx", "anthropic"]
+dependencies = ["pymupdf", "python-pptx", "anthropic", "render-pptx"]
 
 [project.optional-dependencies]
 test = ["pytest"]

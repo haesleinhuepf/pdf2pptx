@@ -47,3 +47,22 @@ def test_ask_vlm_claude():
     client = SimpleNamespace(messages=SimpleNamespace(create=create))
     assert ask_vlm(b"png", 10, 10, [], client=client) == "<svg a></svg>"
     assert calls[0]["messages"][0]["content"][0]["type"] == "image"
+
+
+def test_refine(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import pdf2pptx._converter as c
+
+    _pdf(str(tmp_path / "a.pdf"))
+    monkeypatch.setattr(c, "render_svg_png", lambda svg, png, w, h: b"rendered")
+    prompts = []
+
+    def create(**kw):
+        content = kw["messages"][0]["content"]
+        prompts.append(sum(b["type"] == "image" for b in content))
+        return SimpleNamespace(content=[SimpleNamespace(
+            type="text", text='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect x="0" y="0" width="5" height="5"/></svg>')])
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    convert(str(tmp_path / "a.pdf"), str(tmp_path / "a.pptx"), client=client)
+    assert prompts == [1, 2]
